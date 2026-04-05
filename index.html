@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>국가 위치 찾기 게임</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsvectormap/dist/css/jsvectormap.min.css" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background:
+        radial-gradient(circle at top left, #e0f2fe 0%, transparent 28%),
+        radial-gradient(circle at top right, #ede9fe 0%, transparent 26%),
+        linear-gradient(135deg, #f8fbff 0%, #eef7ff 45%, #fdfcff 100%);
+      color: #1f2937;
+    }
+
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      margin: 0 0 8px;
+      font-size: 2.1rem;
+      color: #0f172a;
+    }
+
+    .header p {
+      margin: 0;
+      color: #475569;
+      line-height: 1.7;
+      font-size: 1rem;
+    }
+
+    .top-controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 18px 0 14px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.18s ease;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      opacity: 0.96;
+    }
+
+    .btn-start {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-restart {
+      background: #0f766e;
+      color: white;
+    }
+
+    .btn-hint {
+      background: #f59e0b;
+      color: white;
+    }
+
+    .status {
+      margin: 0 0 14px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      text-align: center;
+      font-weight: 800;
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.25s ease;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .status.info {
+      background: #e0f2fe;
+      border: 1px solid #bae6fd;
+      color: #075985;
+    }
+
+    .status.success {
+      background: #dcfce7;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+    }
+
+    .status.error {
+      background: #fee2e2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    .summary-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .summary-item {
+      background: rgba(255,255,255,0.92);
+      border: 1px solid #dbe7f5;
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    .summary-label {
+      font-size: 0.9rem;
+      color: #64748b;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .summary-value {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .country-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      border: 1px solid #dce9f7;
+      border-radius: 26px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.10);
+      overflow: hidden;
+      position: sticky;
+      top: 16px;
+    }
+
+    .card-top {
+      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #38bdf8 100%);
+      color: white;
+      padding: 20px 22px 18px;
+      position: relative;
+    }
+
+    .card-badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .card-badge {
+      background: rgba(255,255,255,0.18);
+      color: white;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      backdrop-filter: blur(6px);
+    }
+
+    .flag-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .flag-emoji {
+      font-size: 3rem;
+      line-height: 1;
+      background: rgba(255,255,255,0.14);
+      width: 72px;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 20px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
+    }
+
+    .country-main-text h2 {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 900;
+    }
+
+    .country-sub {
+      margin-top: 6px;
+      font-size: 0.98rem;
+      opacity: 0.95;
+      line-height: 1.5;
+    }
+
+    .card-body {
+      padding: 18px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .info-box {
+      background: #f8fbff;
+      border: 1px solid #e1ecf7;
+      border-radius: 18px;
+      padding: 12px 13px;
+      min-height: 88px;
+    }
+
+    .info-box.wide {
+      grid-column: 1 / -1;
+      min-height: auto;
+    }
+
+    .info-box .label {
+      font-size: 0.82rem;
+      color: #64748b;
+      font-weight: 800;
+      margin-bottom: 7px;
+    }
+
+    .info-box .value {
+      color: #0f172a;
+      font-weight: 800;
+      line-height: 1.55;
+      font-size: 0.96rem;
+    }
+
+    .hint-panel {
+      margin-top: 14px;
+      padding: 14px 15px;
+      background: linear-gradient(135deg, #fff7ed 0%, #fffbeb 100%);
+      border: 1px solid #fed7aa;
+      border-radius: 18px;
+      display: none;
+    }
+
+    .hint-panel.show {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .hint-title {
+      font-weight: 900;
+      color: #9a3412;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+
+    .hint-text {
+      color: #7c2d12;
+      line-height: 1.7;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .map-panel {
+      background: rgba(255,255,255,0.94);
+      border: 1px solid #dce9f7;
+      border-radius: 26px;
+      padding: 16px;
+      box-shadow: 0 16px 38px rgba(15, 23, 42, 0.08);
+    }
+
+    #map {
+      width: 100%;
+      height: 760px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #dbeafe;
+    }
+
+    .map-note {
+      margin-top: 12px;
+      text-align: center;
+      color: #64748b;
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 1100px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .country-card {
+        position: static;
+      }
+
+      #map {
+        height: 560px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .container {
+        padding: 14px;
+      }
+
+      .summary-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .country-main-text h2 {
+        font-size: 1.35rem;
+      }
+
+      #map {
+        height: 420px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🌍 국가 위치 찾기 게임</h1>
+      <p>
+        국가 카드를 읽고, 해당 국가를 세계지도에서 클릭하세요.<br />
+        전체 35개국 중 매번 랜덤하게 20개국이 출제됩니다.
+      </p>
+    </div>
+
+    <div class="top-controls">
+      <button class="btn-start" onclick="startGame()">게임 시작</button>
+      <button class="btn-restart" onclick="restartGame()">다시 시작</button>
+      <button class="btn-hint" onclick="toggleHint()">힌트 보기</button>
+    </div>
+
+    <div id="status" class="status info">게임을 시작하면 국가 카드가 제시됩니다.</div>
+
+    <div class="summary-bar">
+      <div class="summary-item">
+        <div class="summary-label">진행상황</div>
+        <div class="summary-value" id="progress">0 / 20</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">점수</div>
+        <div class="summary-value" id="score">0점</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">경과 시간</div>
+        <div class="summary-value">⏱ <span id="timer">00:00</span></div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="country-card">
+        <div class="card-top">
+          <div class="card-badge-row">
+            <span class="card-badge">COUNTRY CARD</span>
+            <span class="card-badge">지리 추론</span>
+            <span class="card-badge">지도 클릭</span>
+          </div>
+
+          <div class="flag-wrap">
+            <div class="flag-emoji" id="card-flag">🌍</div>
+            <div class="country-main-text">
+              <h2 id="card-name">게임 시작 버튼을 눌러 주세요</h2>
+              <div class="country-sub" id="card-sub">국가 카드가 이곳에 표시됩니다.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="info-box">
+              <div class="label">수도</div>
+              <div class="value" id="card-capital">-</div>
+            </div>
+            <div class="info-box">
+              <div class="label">인구</div>
+              <div class="value" id="card-population">-</div>
+            </div>
+            <div class="info-box">
+              <div class="label">면적</div>
+              <div class="value" id="card-area">-</div>
+            </div>
+            <div class="info-box">
+              <div class="label">언어</div>
+              <div class="value" id="card-language">-</div>
+            </div>
+            <div class="info-box">
+              <div class="label">종교·문화 전통</div>
+              <div class="value" id="card-religion">-</div>
+            </div>
+            <div class="info-box">
+              <div class="label">전통 의상</div>
+              <div class="value" id="card-clothing">-</div>
+            </div>
+            <div class="info-box wide">
+              <div class="label">대표 음식</div>
+              <div class="value" id="card-food">-</div>
+            </div>
+            <div class="info-box wide">
+              <div class="label">대표 축제·행사</div>
+              <div class="value" id="card-festival">-</div>
+            </div>
+          </div>
+
+          <div id="hintPanel" class="hint-panel">
+            <div class="hint-title">📍 위치 힌트</div>
+            <div class="hint-text" id="hintText">힌트 보기 버튼을 누르면 위치 정보가 나타납니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-panel">
+        <div id="map"></div>
+        <div class="map-note">
+          카드 정보만 보고 나라를 맞혀 보세요.<br />
+          어려우면 <strong>힌트 보기</strong>를 눌러 대륙, 이웃 국가, 주변 해역 정보를 확인할 수 있습니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsvectormap"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsvectormap/dist/maps/world.js"></script>
+
+  <script>
+    const GAME_SIZE = 20;
+
+    const quizPool = [
+      {
+        code: "KR",
+        name: "대한민국",
+        flag: "🇰🇷",
+        capital: "서울",
+        population: "약 5,100만 명",
+        area: "약 100,210㎢",
+        language: "한국어",
+        religion: "불교·개신교·천주교 등 다양한 종교가 공존",
+        food: "김치, 비빔밥, 불고기",
+        festival: "설날, 추석, 보령머드축제 등",
+        clothing: "한복",
+        intro: "한반도 남쪽에 있는 동아시아 국가",
+        locationHint: "아시아에 있습니다. 북쪽으로 북한과 맞닿아 있고, 서쪽은 황해, 동쪽은 동해에 접합니다. 일본은 동쪽 바다 건너에 있습니다."
+      },
+      {
+        code: "JP",
+        name: "일본",
+        flag: "🇯🇵",
+        capital: "도쿄",
+        population: "약 1억 2,300만 명",
+        area: "약 377,975㎢",
+        language: "일본어",
+        religion: "신토와 불교 전통의 영향이 큼",
+        food: "초밥, 라멘, 우동",
+        festival: "기온 마쓰리, 삿포로 눈축제",
+        clothing: "기모노",
+        intro: "동아시아의 대표적인 섬나라",
+        locationHint: "아시아 동쪽 바다에 있는 섬나라입니다. 한국과 중국의 동쪽, 태평양 서쪽에 놓여 있습니다."
+      },
+      {
+        code: "CN",
+        name: "중국",
+        flag: "🇨🇳",
+        capital: "베이징",
+        population: "약 14억 명",
+        area: "약 9,596,961㎢",
+        language: "중국어(표준어 포함)",
+        religion: "불교·도교·민간신앙 등 다양한 전통",
+        food: "만두, 베이징덕, 마라 요리",
+        festival: "춘절, 중추절",
+        clothing: "치파오, 한푸",
+        intro: "동아시아의 매우 넓은 대국",
+        locationHint: "아시아에 있습니다. 대한민국의 서쪽에 있고, 몽골·러시아·인도 등 매우 많은 나라와 국경을 맞댑니다."
+      },
+      {
+        code: "IN",
+        name: "인도",
+        flag: "🇮🇳",
+        capital: "뉴델리",
+        population: "약 14억 명",
+        area: "약 3,287,263㎢",
+        language: "힌디어, 영어 등",
+        religion: "힌두교 비중이 크며 이슬람교·시크교 등도 존재",
+        food: "카레, 난, 탄두리 치킨",
+        festival: "디왈리, 홀리",
+        clothing: "사리, 쿠르타",
+        intro: "남아시아의 거대한 국가",
+        locationHint: "아시아 남부에 있습니다. 파키스탄, 중국, 네팔, 방글라데시와 인접하고 남쪽은 인도양에 닿아 있습니다."
+      },
+      {
+        code: "TH",
+        name: "태국",
+        flag: "🇹🇭",
+        capital: "방콕",
+        population: "약 7,100만 명",
+        area: "약 513,120㎢",
+        language: "태국어",
+        religion: "불교의 영향이 큼",
+        food: "팟타이, 똠얌꿍",
+        festival: "송끄란, 러이끄라통",
+        clothing: "츳 타이",
+        intro: "동남아시아의 관광·불교 문화 국가",
+        locationHint: "아시아 동남부에 있습니다. 미얀마, 라오스, 캄보디아, 말레이시아와 접하고 남쪽으로 길게 내려옵니다."
+      },
+      {
+        code: "VN",
+        name: "베트남",
+        flag: "🇻🇳",
+        capital: "하노이",
+        population: "약 1억 명",
+        area: "약 331,212㎢",
+        language: "베트남어",
+        religion: "불교·민간신앙·가톨릭 전통",
+        food: "쌀국수(퍼), 반미",
+        festival: "뗏(Tết) 명절",
+        clothing: "아오자이",
+        intro: "동남아시아에서 남북으로 길게 뻗은 국가",
+        locationHint: "아시아 동남부에 있습니다. 중국의 남쪽에 있고, 라오스·캄보디아와 접하며 동쪽은 남중국해를 바라봅니다."
+      },
+      {
+        code: "ID",
+        name: "인도네시아",
+        flag: "🇮🇩",
+        capital: "자카르타",
+        population: "약 2억 8,000만 명",
+        area: "약 1,904,569㎢",
+        language: "인도네시아어",
+        religion: "이슬람교 비중이 매우 큼",
+        food: "나시고렝, 사테",
+        festival: "발리 녜삐, 이둘피트리",
+        clothing: "바틱 의상",
+        intro: "수많은 섬으로 이루어진 거대한 군도 국가",
+        locationHint: "아시아와 오세아니아 사이에 있습니다. 적도 부근의 섬나라로, 말레이시아와 가까우며 오스트레일리아의 북쪽입니다."
+      },
+      {
+        code: "PH",
+        name: "필리핀",
+        flag: "🇵🇭",
+        capital: "마닐라",
+        population: "약 1억 1,700만 명",
+        area: "약 300,000㎢",
+        language: "필리핀어, 영어",
+        religion: "가톨릭교 비중이 매우 높음",
+        food: "아도보, 레촌",
+        festival: "시눌룩, 아티아티한",
+        clothing: "바롱 타갈로그, 바로트 사야",
+        intro: "가톨릭 비중이 높고 영어를 공용어로 쓰는 아시아 국가",
+        locationHint: "동남아시아의 섬나라입니다. 대만의 남쪽, 베트남의 동쪽 바다 쪽에 있고 수많은 섬으로 이루어져 있습니다."
+      },
+      {
+        code: "SA",
+        name: "사우디아라비아",
+        flag: "🇸🇦",
+        capital: "리야드",
+        population: "약 3,700만 명",
+        area: "약 2,149,690㎢",
+        language: "아랍어",
+        religion: "이슬람교의 중심지",
+        food: "캅사, 샤와르마",
+        festival: "이드 알피트르, 이드 알아드하",
+        clothing: "토브, 아바야",
+        intro: "아라비아반도 대부분을 차지하는 중동 국가",
+        locationHint: "서아시아에 있습니다. 요르단, 이라크, 쿠웨이트, UAE, 오만, 예멘과 접하며 서쪽은 홍해, 동쪽은 페르시아만에 닿습니다."
+      },
+      {
+        code: "TR",
+        name: "튀르키예",
+        flag: "🇹🇷",
+        capital: "앙카라",
+        population: "약 8,700만 명",
+        area: "약 783,562㎢",
+        language: "튀르키예어",
+        religion: "이슬람 전통의 영향이 큼",
+        food: "케밥, 바클라바",
+        festival: "라마단 바이람, 국가기념일 행사",
+        clothing: "전통 카프탄",
+        intro: "유럽과 아시아를 잇는 위치의 국가",
+        locationHint: "서아시아와 남동유럽 사이에 있습니다. 그리스와 불가리아의 동쪽, 흑해와 지중해 사이에 놓여 있습니다."
+      },
+      {
+        code: "RU",
+        name: "러시아",
+        flag: "🇷🇺",
+        capital: "모스크바",
+        population: "약 1억 4,300만 명",
+        area: "약 17,098,246㎢",
+        language: "러시아어",
+        religion: "러시아 정교회 전통의 영향이 큼",
+        food: "보르시치, 블리니",
+        festival: "정교회 성탄절, 마슬레니차",
+        clothing: "사라판, 코코시니크",
+        intro: "유라시아 북부에 걸친 세계 최대 면적 국가",
+        locationHint: "유럽 동부와 아시아 북부에 걸쳐 있습니다. 핀란드, 중국, 몽골, 카자흐스탄 등 매우 많은 나라와 접합니다."
+      },
+      {
+        code: "US",
+        name: "미국",
+        flag: "🇺🇸",
+        capital: "워싱턴 D.C.",
+        population: "약 3억 4,000만 명",
+        area: "약 9,833,517㎢",
+        language: "영어(사실상 공용어 역할)",
+        religion: "개신교·가톨릭 등 다양한 종교",
+        food: "햄버거, 바비큐, 핫도그",
+        festival: "추수감사절, 독립기념일",
+        clothing: "전통 민속 의상보다는 지역별 문화 다양성",
+        intro: "북아메리카의 대표적인 대국",
+        locationHint: "북아메리카에 있습니다. 북쪽은 캐나다, 남쪽은 멕시코와 접합니다. 대서양과 태평양 사이에 놓입니다."
+      },
+      {
+        code: "CA",
+        name: "캐나다",
+        flag: "🇨🇦",
+        capital: "오타와",
+        population: "약 4,100만 명",
+        area: "약 9,984,670㎢",
+        language: "영어, 프랑스어",
+        religion: "기독교 전통이 있으나 종교 다양성이 큼",
+        food: "푸틴, 메이플 시럽",
+        festival: "캐나다데이, 퀘벡 겨울축제",
+        clothing: "원주민 전통 의상, 지역별 겨울 복식",
+        intro: "북아메리카 북부의 넓은 국가",
+        locationHint: "북아메리카에 있습니다. 미국의 북쪽에 있으며 북극해, 대서양, 태평양에 모두 접합니다."
+      },
+      {
+        code: "MX",
+        name: "멕시코",
+        flag: "🇲🇽",
+        capital: "멕시코시티",
+        population: "약 1억 3,000만 명",
+        area: "약 1,964,375㎢",
+        language: "스페인어",
+        religion: "가톨릭 전통의 영향이 큼",
+        food: "타코, 엔칠라다, 과카몰리",
+        festival: "죽은 자들의 날",
+        clothing: "차로 복장, 전통 자수 의상",
+        intro: "북아메리카 남부의 라틴 문화 국가",
+        locationHint: "북아메리카에 있습니다. 미국의 남쪽에 있고, 과테말라와 벨리즈의 북쪽입니다."
+      },
+      {
+        code: "BR",
+        name: "브라질",
+        flag: "🇧🇷",
+        capital: "브라질리아",
+        population: "약 2억 1,600만 명",
+        area: "약 8,515,767㎢",
+        language: "포르투갈어",
+        religion: "가톨릭 전통이 강하나 다양성도 큼",
+        food: "페이조아다, 슈하스코",
+        festival: "리우 카니발",
+        clothing: "카니발 의상, 지역 민속 의상",
+        intro: "남아메리카 최대 국가",
+        locationHint: "남아메리카 동부에 있습니다. 대서양과 접하고 아르헨티나, 볼리비아, 페루 등 많은 나라와 이웃합니다."
+      },
+      {
+        code: "AR",
+        name: "아르헨티나",
+        flag: "🇦🇷",
+        capital: "부에노스아이레스",
+        population: "약 4,600만 명",
+        area: "약 2,780,400㎢",
+        language: "스페인어",
+        religion: "가톨릭 전통의 영향이 큼",
+        food: "아사도, 엠파나다",
+        festival: "탱고 축제, 전통 민속 축제",
+        clothing: "가우초 복장",
+        intro: "남아메리카 남부의 큰 나라",
+        locationHint: "남아메리카 남쪽에 있습니다. 서쪽은 칠레와 길게 접하고, 북쪽으로 볼리비아·파라과이와 맞닿습니다."
+      },
+      {
+        code: "CL",
+        name: "칠레",
+        flag: "🇨🇱",
+        capital: "산티아고",
+        population: "약 2,000만 명",
+        area: "약 756,102㎢",
+        language: "스페인어",
+        religion: "가톨릭 전통과 세속 문화가 공존",
+        food: "엠파나다, 해산물 요리",
+        festival: "피에스타 파트리아스",
+        clothing: "우아소 복장",
+        intro: "남북으로 매우 길게 뻗은 남아메리카 국가",
+        locationHint: "남아메리카 서쪽 해안에 있습니다. 동쪽으로 아르헨티나와 길게 접하고 서쪽은 태평양입니다."
+      },
+      {
+        code: "PE",
+        name: "페루",
+        flag: "🇵🇪",
+        capital: "리마",
+        population: "약 3,400만 명",
+        area: "약 1,285,216㎢",
+        language: "스페인어, 케추아어 등",
+        religion: "가톨릭 전통과 원주민 문화가 혼합",
+        food: "세비체, 로모 살타도",
+        festival: "인티 라이미",
+        clothing: "안데스 전통 직물 의상",
+        intro: "안데스 문명 유산으로 유명한 국가",
+        locationHint: "남아메리카 서쪽에 있습니다. 에콰도르와 칠레 사이에 있고 태평양과 접합니다."
+      },
+      {
+        code: "CO",
+        name: "콜롬비아",
+        flag: "🇨🇴",
+        capital: "보고타",
+        population: "약 5,300만 명",
+        area: "약 1,141,748㎢",
+        language: "스페인어",
+        religion: "가톨릭 전통의 영향이 큼",
+        food: "아레파, 반데하 파이사",
+        festival: "바랑키야 카니발",
+        clothing: "전통 카리브·안데스 의상",
+        intro: "커피와 카리브 문화로 유명한 국가",
+        locationHint: "남아메리카 북서부에 있습니다. 파나마와 남아메리카를 잇는 위치이며, 카리브해와 태평양 모두에 접합니다."
+      },
+      {
+        code: "GB",
+        name: "영국",
+        flag: "🇬🇧",
+        capital: "런던",
+        population: "약 6,800만 명",
+        area: "약 243,610㎢",
+        language: "영어",
+        religion: "기독교 전통이 있으나 다양한 종교 공존",
+        food: "피시 앤 칩스, 애프터눈 티",
+        festival: "노팅힐 카니발, 왕실 행사",
+        clothing: "킬트(스코틀랜드), 전통 의례 복장",
+        intro: "유럽 서쪽의 대표적 섬나라",
+        locationHint: "유럽 서쪽 바다에 있습니다. 프랑스의 북서쪽이며, 대륙과는 해협으로 떨어져 있습니다."
+      },
+      {
+        code: "FR",
+        name: "프랑스",
+        flag: "🇫🇷",
+        capital: "파리",
+        population: "약 6,800만 명",
+        area: "약 551,695㎢",
+        language: "프랑스어",
+        religion: "가톨릭 전통이 있으나 세속주의 특징이 큼",
+        food: "바게트, 크루아상, 치즈",
+        festival: "혁명기념일(7월 14일)",
+        clothing: "브르타뉴 등 지역 전통 의상",
+        intro: "서유럽 문화 강국",
+        locationHint: "서유럽에 있습니다. 스페인, 벨기에, 독일, 이탈리아와 가까우며 대서양과 지중해에 모두 접합니다."
+      },
+      {
+        code: "DE",
+        name: "독일",
+        flag: "🇩🇪",
+        capital: "베를린",
+        population: "약 8,400만 명",
+        area: "약 357,588㎢",
+        language: "독일어",
+        religion: "가톨릭·개신교 전통",
+        food: "소시지, 프레첼, 슈니첼",
+        festival: "옥토버페스트",
+        clothing: "레더호젠, 디른들",
+        intro: "유럽 중앙의 핵심 국가",
+        locationHint: "중부 유럽에 있습니다. 프랑스, 폴란드, 오스트리아, 네덜란드 등 여러 나라와 접합니다."
+      },
+      {
+        code: "IT",
+        name: "이탈리아",
+        flag: "🇮🇹",
+        capital: "로마",
+        population: "약 5,900만 명",
+        area: "약 301,340㎢",
+        language: "이탈리아어",
+        religion: "가톨릭 전통의 영향이 큼",
+        food: "피자, 파스타, 리소토",
+        festival: "베네치아 카니발",
+        clothing: "지역별 전통 민속 의상",
+        intro: "장화 모양의 반도 국가",
+        locationHint: "남유럽 지중해에 돌출된 반도 국가입니다. 북쪽은 알프스 산맥을 통해 프랑스, 스위스, 오스트리아와 가깝습니다."
+      },
+      {
+        code: "ES",
+        name: "스페인",
+        flag: "🇪🇸",
+        capital: "마드리드",
+        population: "약 4,900만 명",
+        area: "약 505,990㎢",
+        language: "스페인어",
+        religion: "가톨릭 전통의 영향",
+        food: "파에야, 타파스, 하몽",
+        festival: "라 토마티나, 산 페르민",
+        clothing: "플라멩코 의상",
+        intro: "이베리아반도의 대표 국가",
+        locationHint: "남서유럽에 있습니다. 포르투갈의 동쪽, 프랑스의 남쪽이며 지중해와 대서양에 접합니다."
+      },
+      {
+        code: "BE",
+        name: "벨기에",
+        flag: "🇧🇪",
+        capital: "브뤼셀",
+        population: "약 1,200만 명",
+        area: "약 30,689㎢",
+        language: "네덜란드어, 프랑스어, 독일어",
+        religion: "가톨릭 전통의 영향이 있었으나 오늘날은 다양함",
+        food: "와플, 초콜릿, 감자튀김",
+        festival: "브뤼셀 플라워 카펫, 오메강",
+        clothing: "지역별 민속 의상",
+        intro: "EU 주요 기관이 있는 서유럽 국가",
+        locationHint: "서유럽에 있습니다. 프랑스, 독일, 네덜란드, 룩셈부르크와 인접합니다. 북해와도 가깝습니다."
+      },
+      {
+        code: "NO",
+        name: "노르웨이",
+        flag: "🇳🇴",
+        capital: "오슬로",
+        population: "약 560만 명",
+        area: "약 385,207㎢",
+        language: "노르웨이어",
+        religion: "루터교 전통의 영향",
+        food: "연어, 브라운 치즈",
+        festival: "헌법기념일(5월 17일)",
+        clothing: "부나드",
+        intro: "피오르드 경관으로 유명한 북유럽 국가",
+        locationHint: "북유럽 스칸디나비아반도 서쪽에 있습니다. 스웨덴과 국경을 맞대고 북대서양과 접합니다."
+      },
+      {
+        code: "SE",
+        name: "스웨덴",
+        flag: "🇸🇪",
+        capital: "스톡홀름",
+        population: "약 1,050만 명",
+        area: "약 450,295㎢",
+        language: "스웨덴어",
+        religion: "루터교 전통의 영향",
+        food: "미트볼, 시나몬 롤",
+        festival: "미드서머",
+        clothing: "스베리예드라크트",
+        intro: "북유럽의 복지국가로 잘 알려진 국가",
+        locationHint: "북유럽 스칸디나비아반도에 있습니다. 노르웨이의 동쪽, 핀란드의 서쪽입니다."
+      },
+      {
+        code: "PL",
+        name: "폴란드",
+        flag: "🇵🇱",
+        capital: "바르샤바",
+        population: "약 3,800만 명",
+        area: "약 312,696㎢",
+        language: "폴란드어",
+        religion: "가톨릭 전통의 영향이 큼",
+        food: "피에로기, 비고스",
+        festival: "전통 수확 축제, 종교 행사",
+        clothing: "폴란드 민속 의상",
+        intro: "중부 유럽의 역사적 국가",
+        locationHint: "중부 유럽에 있습니다. 독일의 동쪽, 우크라이나의 서쪽이며 발트해와도 가깝습니다."
+      },
+      {
+        code: "GR",
+        name: "그리스",
+        flag: "🇬🇷",
+        capital: "아테네",
+        population: "약 1,000만 명",
+        area: "약 131,957㎢",
+        language: "그리스어",
+        religion: "그리스 정교회 전통",
+        food: "기로스, 무사카, 샐러드",
+        festival: "정교회 부활절, 지역 축제",
+        clothing: "푸스타넬라 등 전통 의상",
+        intro: "고대 문명과 에게해로 유명한 국가",
+        locationHint: "남유럽 발칸반도 남쪽과 수많은 섬에 걸쳐 있습니다. 튀르키예의 서쪽, 지중해 북동부에 있습니다."
+      },
+      {
+        code: "EG",
+        name: "이집트",
+        flag: "🇪🇬",
+        capital: "카이로",
+        population: "약 1억 1,000만 명",
+        area: "약 1,001,450㎢",
+        language: "아랍어",
+        religion: "이슬람교 비중이 큼",
+        food: "코샤리, 팔라펠",
+        festival: "라마단 관련 행사, 샴 엘네심",
+        clothing: "갈라베야",
+        intro: "나일강과 피라미드의 나라",
+        locationHint: "아프리카 북동부에 있습니다. 지중해와 홍해를 모두 접하고, 시나이반도를 통해 서아시아와도 이어집니다."
+      },
+      {
+        code: "ZA",
+        name: "남아프리카공화국",
+        flag: "🇿🇦",
+        capital: "프리토리아(행정), 케이프타운(입법), 블룸폰테인(사법)",
+        population: "약 6,300만 명",
+        area: "약 1,221,037㎢",
+        language: "영어 포함 11개 공용어",
+        religion: "기독교 비중이 크나 다양함",
+        food: "브라이, 보보티",
+        festival: "자유의 날 기념 행사, 지역 문화축제",
+        clothing: "줄루·코사 등 민족 전통 의상",
+        intro: "아프리카 남단의 다문화 국가",
+        locationHint: "아프리카 대륙 맨 남쪽에 있습니다. 나라 안쪽에 레소토가 둘러싸여 있는 점도 특징입니다."
+      },
+      {
+        code: "MA",
+        name: "모로코",
+        flag: "🇲🇦",
+        capital: "라바트",
+        population: "약 3,800만 명",
+        area: "약 446,550㎢",
+        language: "아랍어, 베르베르어",
+        religion: "이슬람교 비중이 큼",
+        food: "쿠스쿠스, 타진",
+        festival: "장미축제, 라마단 관련 행사",
+        clothing: "젤라바, 카프탄",
+        intro: "북아프리카의 이슬람 문화 국가",
+        locationHint: "아프리카 북서쪽 끝에 있습니다. 스페인과 지브롤터 해협을 사이에 두고 마주합니다."
+      },
+      {
+        code: "NG",
+        name: "나이지리아",
+        flag: "🇳🇬",
+        capital: "아부자",
+        population: "약 2억 3,000만 명",
+        area: "약 923,768㎢",
+        language: "영어",
+        religion: "이슬람교와 기독교 비중이 모두 큼",
+        food: "졸로프 라이스, 수야",
+        festival: "에요 축제, 지역 민속 축제",
+        clothing: "아그바다, 겔레",
+        intro: "아프리카 인구 대국",
+        locationHint: "서아프리카에 있습니다. 니제르, 차드, 카메룬, 베냉과 접하고 남쪽은 기니만입니다."
+      },
+      {
+        code: "AU",
+        name: "오스트레일리아",
+        flag: "🇦🇺",
+        capital: "캔버라",
+        population: "약 2,700만 명",
+        area: "약 7,692,024㎢",
+        language: "영어",
+        religion: "기독교 전통이 있으나 다양성 큼",
+        food: "미트파이, 바비큐, 래밍턴",
+        festival: "오스트레일리아 데이, 비비드 시드니",
+        clothing: "부시 의상, 원주민 문화 의상",
+        intro: "남반구의 대륙 국가",
+        locationHint: "오세아니아에 있습니다. 인도양과 태평양 사이에 홀로 큰 대륙을 이루며 뉴질랜드의 서쪽입니다."
+      },
+      {
+        code: "NZ",
+        name: "뉴질랜드",
+        flag: "🇳🇿",
+        capital: "웰링턴",
+        population: "약 530만 명",
+        area: "약 268,838㎢",
+        language: "영어, 마오리어 등",
+        religion: "기독교 전통과 세속 문화 공존",
+        food: "항이, 파블로바",
+        festival: "마타리키",
+        clothing: "마오리 전통 복식",
+        intro: "마오리 문화와 자연 경관으로 유명한 섬나라",
+        locationHint: "오세아니아에 있습니다. 오스트레일리아의 동남쪽 바다 건너에 있는 두 큰 섬나라입니다."
+      },
+      {
+        code: "KZ",
+        name: "카자흐스탄",
+        flag: "🇰🇿",
+        capital: "아스타나",
+        population: "약 2,000만 명",
+        area: "약 2,724,900㎢",
+        language: "카자흐어, 러시아어",
+        religion: "이슬람교 전통의 영향",
+        food: "베쉬바르막",
+        festival: "나우르즈",
+        clothing: "차판, 전통 유목 의상",
+        intro: "중앙아시아의 넓은 내륙 국가",
+        locationHint: "중앙아시아에 있습니다. 러시아의 남쪽, 중국의 서쪽에 있고 카스피해 동쪽과도 이어집니다."
+      }
+    ];
+
+    let map;
+    let questions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let gameStarted = false;
+    let locked = false;
+    let hintVisible = false;
+
+    let timerInterval = null;
+    let startTimestamp = null;
+
+    const statusEl = document.getElementById("status");
+    const progressEl = document.getElementById("progress");
+    const scoreEl = document.getElementById("score");
+    const timerEl = document.getElementById("timer");
+
+    const cardFlagEl = document.getElementById("card-flag");
+    const cardNameEl = document.getElementById("card-name");
+    const cardSubEl = document.getElementById("card-sub");
+    const cardCapitalEl = document.getElementById("card-capital");
+    const cardPopulationEl = document.getElementById("card-population");
+    const cardAreaEl = document.getElementById("card-area");
+    const cardLanguageEl = document.getElementById("card-language");
+    const cardReligionEl = document.getElementById("card-religion");
+    const cardClothingEl = document.getElementById("card-clothing");
+    const cardFoodEl = document.getElementById("card-food");
+    const cardFestivalEl = document.getElementById("card-festival");
+    const hintPanelEl = document.getElementById("hintPanel");
+    const hintTextEl = document.getElementById("hintText");
+
+    function shuffle(array) {
+      const copied = [...array];
+      for (let i = copied.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copied[i], copied[j]] = [copied[j], copied[i]];
+      }
+      return copied;
+    }
+
+    function setStatus(message, type = "info") {
+      statusEl.className = "status " + type;
+      statusEl.textContent = message;
+    }
+
+    function formatTime(seconds) {
+      const min = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const sec = String(seconds % 60).padStart(2, "0");
+      return min + ":" + sec;
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      startTimestamp = null;
+      timerEl.textContent = "00:00";
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      startTimestamp = Date.now();
+      timerInterval = setInterval(function () {
+        const elapsedSeconds = Math.floor((Date.now() - startTimestamp) / 1000);
+        timerEl.textContent = formatTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function getCurrentQuestion() {
+      return questions[currentIndex];
+    }
+
+    function renderCard(country) {
+      if (!country) {
+        cardFlagEl.textContent = "🌍";
+        cardNameEl.textContent = "게임 시작 버튼을 눌러 주세요";
+        cardSubEl.textContent = "국가 카드가 이곳에 표시됩니다.";
+        cardCapitalEl.textContent = "-";
+        cardPopulationEl.textContent = "-";
+        cardAreaEl.textContent = "-";
+        cardLanguageEl.textContent = "-";
+        cardReligionEl.textContent = "-";
+        cardClothingEl.textContent = "-";
+        cardFoodEl.textContent = "-";
+        cardFestivalEl.textContent = "-";
+        hintTextEl.textContent = "힌트 보기 버튼을 누르면 위치 정보가 나타납니다.";
+        hintPanelEl.classList.remove("show");
+        hintVisible = false;
+        return;
+      }
+
+      cardFlagEl.textContent = country.flag;
+      cardNameEl.textContent = country.name;
+      cardSubEl.textContent = country.intro;
+      cardCapitalEl.textContent = country.capital;
+      cardPopulationEl.textContent = country.population;
+      cardAreaEl.textContent = country.area;
+      cardLanguageEl.textContent = country.language;
+      cardReligionEl.textContent = country.religion;
+      cardClothingEl.textContent = country.clothing;
+      cardFoodEl.textContent = country.food;
+      cardFestivalEl.textContent = country.festival;
+      hintTextEl.textContent = country.locationHint;
+      hintPanelEl.classList.remove("show");
+      hintVisible = false;
+    }
+
+    function updateUI() {
+      progressEl.textContent = Math.min(currentIndex, questions.length) + " / " + questions.length;
+      scoreEl.textContent = score + "점";
+      renderCard(gameStarted ? getCurrentQuestion() : null);
+    }
+
+    function startGame() {
+      questions = shuffle(quizPool).slice(0, GAME_SIZE);
+      currentIndex = 0;
+      score = 0;
+      gameStarted = true;
+      locked = false;
+
+      resetTimer();
+      startTimer();
+      updateUI();
+      setStatus("국가 카드를 읽고, 해당 국가를 지도에서 클릭하세요.", "info");
+    }
+
+    function restartGame() {
+      startGame();
+      setStatus("새 게임이 시작되었습니다. 카드 정보를 보고 국가를 맞혀 보세요!", "info");
+    }
+
+    function finishGame() {
+      gameStarted = false;
+      locked = false;
+      stopTimer();
+      progressEl.textContent = questions.length + " / " + questions.length;
+      renderCard(null);
+      setStatus("🎉 게임 완료! 최종 점수: " + score + " / " + questions.length + " | 경과 시간: " + timerEl.textContent, "success");
+    }
+
+    function nextQuestion() {
+      if (currentIndex >= questions.length) {
+        finishGame();
+        return;
+      }
+      updateUI();
+      setStatus("다음 국가 카드가 제시되었습니다. 지도를 보고 맞혀 보세요!", "info");
+    }
+
+    function toggleHint() {
+      if (!gameStarted || !getCurrentQuestion()) {
+        setStatus("먼저 게임을 시작하세요.", "error");
+        return;
+      }
+
+      hintVisible = !hintVisible;
+      if (hintVisible) {
+        hintPanelEl.classList.add("show");
+        setStatus("위치 힌트가 열렸습니다. 대륙과 주변 국가를 참고해 보세요!", "info");
+      } else {
+        hintPanelEl.classList.remove("show");
+        setStatus("위치 힌트를 닫았습니다.", "info");
+      }
+    }
+
+    function handleRegionClick(code) {
+      if (!gameStarted) {
+        setStatus("먼저 게임 시작 버튼을 눌러 주세요.", "error");
+        return;
+      }
+
+      if (locked) return;
+
+      const current = getCurrentQuestion();
+      if (!current) return;
+
+      if (code === current.code) {
+        locked = true;
+        score++;
+        currentIndex++;
+        scoreEl.textContent = score + "점";
+        progressEl.textContent = Math.min(currentIndex, questions.length) + " / " + questions.length;
+        setStatus("✅ 정답입니다! 다음 국가 카드로 넘어갑니다.", "success");
+
+        setTimeout(function () {
+          locked = false;
+          if (currentIndex >= questions.length) {
+            finishGame();
+          } else {
+            nextQuestion();
+          }
+        }, 1000);
+      } else {
+        setStatus("❌ 틀렸어요. 카드 정보를 다시 읽고 지도에서 다시 찾아보세요.", "error");
+      }
+    }
+
+    function initMap() {
+      map = new jsVectorMap({
+        selector: "#map",
+        map: "world",
+        zoomButtons: true,
+        zoomOnScroll: true,
+        backgroundColor: "#dbeafe",
+        regionStyle: {
+          initial: {
+            fill: "#93c5fd",
+            stroke: "#ffffff",
+            strokeWidth: 1
+          },
+          hover: {
+            fill: "#2563eb",
+            cursor: "pointer"
+          },
+          selected: {
+            fill: "#22c55e"
+          }
+        },
+        onRegionClick: function (event, code) {
+          handleRegionClick(code);
+        }
+      });
+    }
+
+    initMap();
+    updateUI();
+    resetTimer();
+  </script>
+</body>
+</html>
